@@ -1,4 +1,3 @@
-
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -37,9 +36,7 @@ const consultation = {
 };
 
 function createService() {
-  return new ConsultantConsultationsService(
-    {} as SupabaseClient,
-  );
+  return new ConsultantConsultationsService({} as SupabaseClient);
 }
 
 describe("ConsultantConsultationsService", () => {
@@ -54,12 +51,9 @@ describe("ConsultantConsultationsService", () => {
     mocks.listAssigned.mockResolvedValue([consultation]);
     mocks.findAssignedStudents.mockResolvedValue([]);
 
-    const result =
-      await createService().listAssignedConsultations();
+    const result = await createService().listAssignedConsultations();
 
-    expect(mocks.listAssigned).toHaveBeenCalledWith(
-      "consultant-1",
-    );
+    expect(mocks.listAssigned).toHaveBeenCalledWith("consultant-1");
     expect(result).toHaveLength(1);
     expect(result[0].id).toBe("booking-1");
   });
@@ -75,8 +69,7 @@ describe("ConsultantConsultationsService", () => {
       },
     ]);
 
-    const result =
-      await createService().listAssignedConsultations();
+    const result = await createService().listAssignedConsultations();
 
     expect(result[0].student).toEqual({
       id: "student-1",
@@ -90,8 +83,7 @@ describe("ConsultantConsultationsService", () => {
     mocks.listAssigned.mockResolvedValue([consultation]);
     mocks.findAssignedStudents.mockResolvedValue([]);
 
-    const result =
-      await createService().listAssignedConsultations();
+    const result = await createService().listAssignedConsultations();
 
     expect(result[0].student).toBeNull();
   });
@@ -105,9 +97,7 @@ describe("ConsultantConsultationsService", () => {
 
     await createService().listAssignedConsultations();
 
-    expect(mocks.findAssignedStudents).toHaveBeenCalledWith([
-      "student-1",
-    ]);
+    expect(mocks.findAssignedStudents).toHaveBeenCalledWith(["student-1"]);
   });
 
   it("completes a consultation assigned to the consultant", async () => {
@@ -116,8 +106,7 @@ describe("ConsultantConsultationsService", () => {
       status: "completed",
     });
 
-    const result =
-      await createService().completeConsultation("booking-1");
+    const result = await createService().completeConsultation("booking-1");
 
     expect(mocks.completeAssigned).toHaveBeenCalledWith(
       "booking-1",
@@ -129,20 +118,17 @@ describe("ConsultantConsultationsService", () => {
   it("returns null when the booking cannot be completed", async () => {
     mocks.completeAssigned.mockResolvedValue(null);
 
-    const result =
-      await createService().completeConsultation("booking-1");
+    const result = await createService().completeConsultation("booking-1");
 
     expect(result).toBeNull();
   });
 
   it("rejects unauthenticated access", async () => {
-    mocks.getCurrentConsultant.mockRejectedValue(
-      new Error("Unauthorized"),
-    );
+    mocks.getCurrentConsultant.mockRejectedValue(new Error("Unauthorized"));
 
-    await expect(
-      createService().listAssignedConsultations(),
-    ).rejects.toThrow("Unauthorized");
+    await expect(createService().listAssignedConsultations()).rejects.toThrow(
+      "Unauthorized",
+    );
 
     expect(mocks.listAssigned).not.toHaveBeenCalled();
   });

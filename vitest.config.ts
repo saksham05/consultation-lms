@@ -1,4 +1,3 @@
-
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
@@ -7,12 +6,7 @@ export default defineConfig({
       "apps/**/*.{test,spec}.{ts,tsx}",
       "packages/**/*.{test,spec}.{ts,tsx}",
     ],
-    exclude: [
-      "**/node_modules/**",
-      "**/.next/**",
-      "**/dist/**",
-      "**/e2e/**",
-    ],
+    exclude: ["**/node_modules/**", "**/.next/**", "**/dist/**", "**/e2e/**"],
     environment: "node",
     clearMocks: true,
     restoreMocks: true,
@@ -20,11 +14,7 @@ export default defineConfig({
       provider: "v8",
       reporter: ["text", "html", "lcov"],
       reportsDirectory: "./coverage",
-      exclude: [
-        "**/*.config.*",
-        "**/*.d.ts",
-        "**/*.{test,spec}.{ts,tsx}",
-      ],
+      exclude: ["**/*.config.*", "**/*.d.ts", "**/*.{test,spec}.{ts,tsx}"],
     },
   },
 });

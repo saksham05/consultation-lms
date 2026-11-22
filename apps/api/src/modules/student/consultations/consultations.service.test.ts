@@ -1,4 +1,3 @@
-
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -54,9 +53,7 @@ const consultation = {
 };
 
 function createService() {
-  return new StudentConsultationsService(
-    {} as SupabaseClient,
-  );
+  return new StudentConsultationsService({} as SupabaseClient);
 }
 
 describe("StudentConsultationsService", () => {
@@ -86,27 +83,21 @@ describe("StudentConsultationsService", () => {
   });
 
   it("authenticates before listing consultants", async () => {
-    mocks.getCurrentStudent.mockRejectedValue(
-      new Error("Unauthorized"),
-    );
+    mocks.getCurrentStudent.mockRejectedValue(new Error("Unauthorized"));
 
-    await expect(
-      createService().listConsultants(),
-    ).rejects.toThrow("Unauthorized");
+    await expect(createService().listConsultants()).rejects.toThrow(
+      "Unauthorized",
+    );
 
     expect(mocks.listConsultants).not.toHaveBeenCalled();
   });
 
   it("lists only consultations requested for the authenticated student", async () => {
-    mocks.listStudentConsultations.mockResolvedValue([
-      consultation,
-    ]);
+    mocks.listStudentConsultations.mockResolvedValue([consultation]);
 
     const result = await createService().listConsultations();
 
-    expect(mocks.listStudentConsultations).toHaveBeenCalledWith(
-      "student-1",
-    );
+    expect(mocks.listStudentConsultations).toHaveBeenCalledWith("student-1");
     expect(result[0]).toMatchObject({
       id: "booking-1",
       consultantId: "consultant-1",
@@ -175,10 +166,9 @@ describe("StudentConsultationsService", () => {
   it("reschedules a consultation owned by the student", async () => {
     mocks.rescheduleConsultation.mockResolvedValue(consultation);
 
-    const result = await createService().rescheduleConsultation(
-      "booking-1",
-      { scheduledAt: "2030-01-10T10:00:00.000Z" },
-    );
+    const result = await createService().rescheduleConsultation("booking-1", {
+      scheduledAt: "2030-01-10T10:00:00.000Z",
+    });
 
     expect(mocks.rescheduleConsultation).toHaveBeenCalledWith(
       "student-1",
@@ -190,10 +180,9 @@ describe("StudentConsultationsService", () => {
 
   it("rejects past reschedule dates", async () => {
     await expect(
-      createService().rescheduleConsultation(
-        "booking-1",
-        { scheduledAt: "2020-01-01T00:00:00.000Z" },
-      ),
+      createService().rescheduleConsultation("booking-1", {
+        scheduledAt: "2020-01-01T00:00:00.000Z",
+      }),
     ).rejects.toThrow("Please select a future date and time.");
 
     expect(mocks.rescheduleConsultation).not.toHaveBeenCalled();
@@ -203,13 +192,10 @@ describe("StudentConsultationsService", () => {
     mocks.rescheduleConsultation.mockResolvedValue(null);
 
     await expect(
-      createService().rescheduleConsultation(
-        "booking-1",
-        { scheduledAt: "2030-01-10T10:00:00.000Z" },
-      ),
-    ).rejects.toThrow(
-      "Consultation not found or cannot be rescheduled.",
-    );
+      createService().rescheduleConsultation("booking-1", {
+        scheduledAt: "2030-01-10T10:00:00.000Z",
+      }),
+    ).rejects.toThrow("Consultation not found or cannot be rescheduled.");
   });
 
   it("cancels a consultation owned by the student", async () => {
@@ -218,9 +204,7 @@ describe("StudentConsultationsService", () => {
       status: "cancelled",
     });
 
-    const result = await createService().cancelConsultation(
-      "booking-1",
-    );
+    const result = await createService().cancelConsultation("booking-1");
 
     expect(mocks.cancelConsultation).toHaveBeenCalledWith(
       "student-1",
@@ -234,8 +218,6 @@ describe("StudentConsultationsService", () => {
 
     await expect(
       createService().cancelConsultation("booking-1"),
-    ).rejects.toThrow(
-      "Consultation not found or cannot be cancelled.",
-    );
+    ).rejects.toThrow("Consultation not found or cannot be cancelled.");
   });
 });
