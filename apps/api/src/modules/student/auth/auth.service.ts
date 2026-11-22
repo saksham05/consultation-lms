@@ -43,12 +43,6 @@ export class StudentAuthService {
       return this.getStudentProfile(user.id);
     }
 
-    // Only users explicitly registered through student signup
-    // may automatically create a student profile.
-    if (user.user_metadata?.account_type !== "student") {
-      throw new StudentAuthError("Student account unavailable", 403);
-    }
-
     if (!user.email || !user.email_confirmed_at) {
       throw new StudentAuthError("Email confirmation required", 403);
     }
@@ -70,12 +64,10 @@ export class StudentAuthService {
       );
     }
 
-    await this.repository.createStudentProfile({
-      id: user.id,
-      firstName: firstName.trim(),
-      lastName: lastName.trim(),
-      email: user.email,
-    });
+    await this.repository.registerStudentProfile(
+      firstName.trim(),
+      lastName.trim(),
+    );
 
     return this.getStudentProfile(user.id);
   }
@@ -86,7 +78,6 @@ export class StudentAuthService {
       password: input.password,
       options: {
         data: {
-          account_type: "student",
           first_name: input.firstName,
           last_name: input.lastName,
         },

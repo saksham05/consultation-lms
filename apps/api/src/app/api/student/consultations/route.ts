@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { connection, NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { StudentAuthError } from "@/modules/student/auth/auth.service";
 import { StudentConsultationsService } from "@/modules/student/consultations/consultations.service";
@@ -9,6 +9,8 @@ import { createConsultationSchema } from "@/modules/student/consultations/consul
 import { ConsultationBookingError } from "@/modules/student/consultations/consultations.repository";
 
 export async function GET() {
+  await connection();
+
   try {
     const supabase = await createSupabaseServerClient();
 

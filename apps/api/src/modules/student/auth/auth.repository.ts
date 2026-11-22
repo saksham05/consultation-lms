@@ -8,13 +8,6 @@ export type StudentProfile = {
   is_active: boolean;
 };
 
-export type CreateStudentProfile = {
-  id: string;
-  firstName: string;
-  lastName: string;
-  email: string;
-};
-
 export class StudentAuthRepository {
   constructor(private readonly supabase: SupabaseClient) {}
 
@@ -32,17 +25,21 @@ export class StudentAuthRepository {
     return data;
   }
 
-  async createStudentProfile(input: CreateStudentProfile): Promise<void> {
-    const { error } = await this.supabase.from("students").insert({
-      id: input.id,
-      first_name: input.firstName,
-      last_name: input.lastName,
-      contact_email: input.email,
+  async registerStudentProfile(
+    firstName: string,
+    lastName: string,
+  ): Promise<void> {
+    const { error } = await this.supabase.rpc("register_my_student_profile", {
+      p_first_name: firstName,
+      p_last_name: lastName,
     });
 
-    // A concurrent request may already have created the profile.
-    if (error && error.code !== "23505") {
-      throw new Error("Failed to create student profile");
+    if (error) {
+      console.error("Student registration failed", {
+        code: error.code,
+      });
+
+      throw new Error("Failed to register student profile");
     }
   }
 }
