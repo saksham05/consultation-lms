@@ -1,22 +1,13 @@
+import type { SupabaseClient, User } from "@supabase/supabase-js";
 
-import type {
-  SupabaseClient,
-  User,
-} from "@supabase/supabase-js";
+import { StudentAuthRepository } from "./auth.repository";
 
-import {
-  StudentAuthRepository,
-} from "./auth.repository";
-
-import type {
-  LoginRequest,
-  SignupRequest,
-} from "./auth.schema";
+import type { LoginRequest, SignupRequest } from "./auth.schema";
 
 export class StudentAuthError extends Error {
   constructor(
     message: string,
-    public readonly status: number
+    public readonly status: number,
   ) {
     super(message);
     this.name = "StudentAuthError";
@@ -34,10 +25,7 @@ export class StudentAuthService {
     const student = await this.repository.findStudentById(userId);
 
     if (!student || !student.is_active) {
-      throw new StudentAuthError(
-        "Student account unavailable",
-        403
-      );
+      throw new StudentAuthError("Student account unavailable", 403);
     }
 
     return {
@@ -49,9 +37,7 @@ export class StudentAuthService {
   }
 
   private async ensureStudentProfile(user: User) {
-    const existing = await this.repository.findStudentById(
-      user.id
-    );
+    const existing = await this.repository.findStudentById(user.id);
 
     if (existing) {
       return this.getStudentProfile(user.id);
@@ -60,17 +46,11 @@ export class StudentAuthService {
     // Only users explicitly registered through student signup
     // may automatically create a student profile.
     if (user.user_metadata?.account_type !== "student") {
-      throw new StudentAuthError(
-        "Student account unavailable",
-        403
-      );
+      throw new StudentAuthError("Student account unavailable", 403);
     }
 
     if (!user.email || !user.email_confirmed_at) {
-      throw new StudentAuthError(
-        "Email confirmation required",
-        403
-      );
+      throw new StudentAuthError("Email confirmation required", 403);
     }
 
     const firstName = user.user_metadata?.first_name;
@@ -86,7 +66,7 @@ export class StudentAuthService {
     ) {
       throw new StudentAuthError(
         "Student registration details unavailable",
-        403
+        403,
       );
     }
 
@@ -117,21 +97,15 @@ export class StudentAuthService {
       if (error.status === 429) {
         throw new StudentAuthError(
           "Too many requests. Please try again later.",
-          429
+          429,
         );
       }
 
-      throw new StudentAuthError(
-        "Unable to complete registration",
-        400
-      );
+      throw new StudentAuthError("Unable to complete registration", 400);
     }
 
     if (!data.user) {
-      throw new StudentAuthError(
-        "Unable to complete registration",
-        400
-      );
+      throw new StudentAuthError("Unable to complete registration", 400);
     }
 
     if (!data.session) {
@@ -150,14 +124,10 @@ export class StudentAuthService {
   }
 
   async login(input: LoginRequest) {
-    const { data, error } =
-      await this.supabase.auth.signInWithPassword(input);
+    const { data, error } = await this.supabase.auth.signInWithPassword(input);
 
     if (error || !data.user) {
-      throw new StudentAuthError(
-        "Invalid email or password",
-        401
-      );
+      throw new StudentAuthError("Invalid email or password", 401);
     }
 
     try {

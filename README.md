@@ -18,20 +18,20 @@ The project prioritises security, clean architecture and maintainability over un
 
 ## 2. Technology Stack
 
-| Layer | Technology |
-|---|---|
-| Frontend | Next.js 15/16, App Router |
-| Backend API | Next.js Route Handlers |
-| Language | TypeScript |
-| Database | Hosted Supabase PostgreSQL |
-| Authentication | Supabase Auth |
-| Database SDK | @supabase/supabase-js |
-| Authentication SDK | @supabase/ssr where applicable |
-| Validation | Zod |
-| Styling | Tailwind CSS |
-| Monorepo | pnpm workspaces + Turborepo |
-| Version control | Git + GitHub |
-| Development environment | Windows, VS Code, PowerShell |
+| Layer                   | Technology                     |
+| ----------------------- | ------------------------------ |
+| Frontend                | Next.js 15/16, App Router      |
+| Backend API             | Next.js Route Handlers         |
+| Language                | TypeScript                     |
+| Database                | Hosted Supabase PostgreSQL     |
+| Authentication          | Supabase Auth                  |
+| Database SDK            | @supabase/supabase-js          |
+| Authentication SDK      | @supabase/ssr where applicable |
+| Validation              | Zod                            |
+| Styling                 | Tailwind CSS                   |
+| Monorepo                | pnpm workspaces + Turborepo    |
+| Version control         | Git + GitHub                   |
+| Development environment | Windows, VS Code, PowerShell   |
 
 Supabase runs as a hosted service. Local Supabase and Docker are not required for the current development workflow.
 
@@ -171,11 +171,11 @@ Consultants authenticate through Supabase Auth and receive permissions based on 
 
 Supported roles:
 
-| Role | Responsibilities |
-|---|---|
-| Owner | Full system administration, subject to implemented endpoints |
-| Admin | View consultations across the system |
-| Manager | View and manage consultations assigned to them |
+| Role    | Responsibilities                                             |
+| ------- | ------------------------------------------------------------ |
+| Owner   | Full system administration, subject to implemented endpoints |
+| Admin   | View consultations across the system                         |
+| Manager | View and manage consultations assigned to them               |
 
 The initial assessment prioritises consultation viewing and essential management functionality. Advanced administration and staff provisioning interfaces may be deferred.
 
@@ -203,15 +203,15 @@ The application does not create a duplicate generic `users` table.
 
 Table: `public.students`
 
-| Column | Description |
-|---|---|
-| id | UUID primary key referencing auth.users.id |
-| first_name | Student first name |
-| last_name | Student last name |
-| contact_email | Contact email |
-| is_active | Account activity flag |
-| created_at | Creation timestamp |
-| updated_at | Last modification timestamp |
+| Column        | Description                                |
+| ------------- | ------------------------------------------ |
+| id            | UUID primary key referencing auth.users.id |
+| first_name    | Student first name                         |
+| last_name     | Student last name                          |
+| contact_email | Contact email                              |
+| is_active     | Account activity flag                      |
+| created_at    | Creation timestamp                         |
+| updated_at    | Last modification timestamp                |
 
 Student profile identity is linked to Supabase Auth.
 
@@ -219,16 +219,16 @@ Student profile identity is linked to Supabase Auth.
 
 Table: `public.consultants`
 
-| Column | Description |
-|---|---|
-| id | UUID primary key referencing auth.users.id |
-| first_name | Consultant first name |
-| last_name | Consultant last name |
-| contact_email | Contact email |
-| role | owner, admin or manager |
-| is_active | Account activity flag |
-| created_at | Creation timestamp |
-| updated_at | Last modification timestamp |
+| Column        | Description                                |
+| ------------- | ------------------------------------------ |
+| id            | UUID primary key referencing auth.users.id |
+| first_name    | Consultant first name                      |
+| last_name     | Consultant last name                       |
+| contact_email | Contact email                              |
+| role          | owner, admin or manager                    |
+| is_active     | Account activity flag                      |
+| created_at    | Creation timestamp                         |
+| updated_at    | Last modification timestamp                |
 
 Consultant roles are assigned through trusted administrative provisioning, not through public signup.
 
@@ -238,16 +238,16 @@ The database design permits an Auth identity to have both student and consultant
 
 Table: `public.consultations`
 
-| Column | Description |
-|---|---|
-| id | UUID primary key |
-| student_id | Foreign key to students |
-| consultant_id | Foreign key to consultants |
-| reason | Consultation reason |
-| scheduled_at | Consultation date/time |
-| status | scheduled, completed or cancelled |
-| created_at | Creation timestamp |
-| updated_at | Last modification timestamp |
+| Column        | Description                       |
+| ------------- | --------------------------------- |
+| id            | UUID primary key                  |
+| student_id    | Foreign key to students           |
+| consultant_id | Foreign key to consultants        |
+| reason        | Consultation reason               |
+| scheduled_at  | Consultation date/time            |
+| status        | scheduled, completed or cancelled |
+| created_at    | Creation timestamp                |
+| updated_at    | Last modification timestamp       |
 
 Relationships:
 
@@ -351,11 +351,11 @@ The project uses hosted Supabase directly.
 
 Recommended project settings:
 
-| Setting | Value |
-|---|---|
-| Enable Data API | Enabled |
+| Setting                                      | Value    |
+| -------------------------------------------- | -------- |
+| Enable Data API                              | Enabled  |
 | Grant API access to new tables automatically | Disabled |
-| Enable RLS on new tables automatically | Enabled |
+| Enable RLS on new tables automatically       | Enabled  |
 
 The Data API is used by the API application's Supabase SDK.
 
@@ -571,11 +571,11 @@ pnpm install
 
 The intended development ports are:
 
-| Application | Port |
-|---|---|
-| Student Portal | 3000 |
+| Application       | Port |
+| ----------------- | ---- |
+| Student Portal    | 3000 |
 | Consultant Portal | 3001 |
-| API | 3002 |
+| API               | 3002 |
 
 Application-specific development scripts will be configured as implementation progresses.
 
@@ -598,21 +598,21 @@ Never commit secrets.
 
 ## 14. Important Architecture Decisions
 
-| Decision | Rationale |
-|---|---|
-| Separate Student and Consultant applications | Clear user experiences and independent deployment |
-| Separate API application | Centralised business logic and replaceable backend |
-| No Supabase SDK in frontend applications | Clear backend boundary |
-| Supabase Auth | Avoid custom credential infrastructure |
-| Separate students and consultants tables | Explicit domain models |
-| Consultant assignment per consultation | Flexible scheduling relationships |
-| Student-selected consultants | Simple, transparent booking workflow |
-| Controller/Service/Repository layering | Separation of concerns and testability |
-| Hosted Supabase | Faster assessment development |
-| Append-only SQL migrations | Traceability and reproducibility |
-| Manual migration deployment | Controlled database changes |
-| RLS plus API authorization | Defence in depth |
-| Minimal initial scope | Prioritise correctness and assessment requirements |
+| Decision                                     | Rationale                                          |
+| -------------------------------------------- | -------------------------------------------------- |
+| Separate Student and Consultant applications | Clear user experiences and independent deployment  |
+| Separate API application                     | Centralised business logic and replaceable backend |
+| No Supabase SDK in frontend applications     | Clear backend boundary                             |
+| Supabase Auth                                | Avoid custom credential infrastructure             |
+| Separate students and consultants tables     | Explicit domain models                             |
+| Consultant assignment per consultation       | Flexible scheduling relationships                  |
+| Student-selected consultants                 | Simple, transparent booking workflow               |
+| Controller/Service/Repository layering       | Separation of concerns and testability             |
+| Hosted Supabase                              | Faster assessment development                      |
+| Append-only SQL migrations                   | Traceability and reproducibility                   |
+| Manual migration deployment                  | Controlled database changes                        |
+| RLS plus API authorization                   | Defence in depth                                   |
+| Minimal initial scope                        | Prioritise correctness and assessment requirements |
 
 ## 15. Assumptions and Scope
 
@@ -695,27 +695,27 @@ Being a parent or guardian should not automatically grant access to student info
 
 ## 17. Implementation Progress
 
-| Phase | Status |
-|---|---|
-| Requirements and architecture | Completed |
-| Monorepo initialisation | Completed |
-| Student, Consultant and API scaffolding | Completed |
-| Workspace dependency installation | Completed |
-| Hosted Supabase project setup | Completed |
-| Supabase CLI linking | Completed |
-| Initial schema migration drafted | Completed |
-| Initial RLS migration drafted | Completed |
-| Migration dry run | Completed |
-| Security-hardening migration | In progress |
-| Apply hosted database migrations | Pending |
-| Authenticated RLS testing | Pending |
-| Student authentication API | Pending |
-| Consultant authentication API | Pending |
-| Consultation APIs | Pending |
-| Student Portal implementation | Pending |
-| Consultant Portal implementation | Pending |
-| End-to-end testing | Pending |
-| Final assessment review | Pending |
+| Phase                                   | Status      |
+| --------------------------------------- | ----------- |
+| Requirements and architecture           | Completed   |
+| Monorepo initialisation                 | Completed   |
+| Student, Consultant and API scaffolding | Completed   |
+| Workspace dependency installation       | Completed   |
+| Hosted Supabase project setup           | Completed   |
+| Supabase CLI linking                    | Completed   |
+| Initial schema migration drafted        | Completed   |
+| Initial RLS migration drafted           | Completed   |
+| Migration dry run                       | Completed   |
+| Security-hardening migration            | In progress |
+| Apply hosted database migrations        | Pending     |
+| Authenticated RLS testing               | Pending     |
+| Student authentication API              | Pending     |
+| Consultant authentication API           | Pending     |
+| Consultation APIs                       | Pending     |
+| Student Portal implementation           | Pending     |
+| Consultant Portal implementation        | Pending     |
+| End-to-end testing                      | Pending     |
+| Final assessment review                 | Pending     |
 
 Progress statuses describe implementation work and must be updated as each milestone is verified.
 

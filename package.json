@@ -8,6 +8,8 @@
     "build": "turbo run build",
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
+    "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,md}\"",
+    "format:check": "prettier --check \"**/*.{ts,tsx,js,jsx,json,md}\"",
     "db:new": "supabase migration new",
     "db:status": "supabase migration list --remote",
     "db:preview": "supabase db push --dry-run --remote",
@@ -26,6 +28,7 @@
   "packageManager": "pnpm@12.21.0",
   "type": "module",
   "devDependencies": {
+    "prettier": "3.10.1",
     "supabase": "^3.2.0",
     "turbo": "^2.11.13",
     "typescript": "^7.0.2"
