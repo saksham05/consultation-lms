@@ -13,7 +13,11 @@
     "db:new": "supabase migration new",
     "db:status": "supabase migration list --remote",
     "db:preview": "supabase db push --dry-run --remote",
-    "db:push": "supabase db push --remote"
+    "db:push": "supabase db push --remote",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "test:unit": "vitest run"
   },
   "keywords": [],
   "author": "",
@@ -28,10 +32,12 @@
   "packageManager": "pnpm@12.21.0",
   "type": "module",
   "devDependencies": {
+    "@vitest/coverage-v8": "^5.1.1",
     "prettier": "3.10.1",
     "supabase": "^3.2.0",
     "turbo": "^2.11.13",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.1"
   },
   "private": true
 }

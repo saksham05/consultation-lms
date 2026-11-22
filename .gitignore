@@ -7,3 +7,7 @@ node_modules/
 supabase/.branches/
 supabase/.temp/
 *.tsbuildinfo
+
+coverage/
+playwright-report/
+test-results/

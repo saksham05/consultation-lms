@@ -207,7 +207,7 @@ export default function ConsultationList() {
                     )}
                   </p>
 
-                  <p className="mt-2 whitespace-pre-wrap break-words text-sm text-slate-700">
+                  <p className="mt-2 whitespace-pre-wrap wrap-break-word text-sm text-slate-700">
                     {consultation.reason}
                   </p>
 

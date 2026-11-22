@@ -1,0 +1,65 @@
+
+name: Consultation LMS CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Lint, Typecheck, Test and Build
+    runs-on: ubuntu-latest
+
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.21.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint API
+        run: pnpm --dir apps/api exec eslint .
+
+      - name: Lint Student Portal
+        run: pnpm --dir apps/student exec eslint .
+
+      - name: Lint Consultant Portal
+        run: pnpm --dir apps/consultant exec eslint .
+
+      - name: Typecheck API
+        run: pnpm --dir apps/api exec tsc --noEmit
+
+      - name: Typecheck Student Portal
+        run: pnpm --dir apps/student exec tsc --noEmit
+
+      - name: Typecheck Consultant Portal
+        run: pnpm --dir apps/consultant exec tsc --noEmit
+
+      - name: Run unit tests
+        run: pnpm test
+
+      - name: Build API
+        run: pnpm --dir apps/api build
+
+      - name: Build Student Portal
+        run: pnpm --dir apps/student build
+
+      - name: Build Consultant Portal
+        run: pnpm --dir apps/consultant build
