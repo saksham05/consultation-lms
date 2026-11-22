@@ -43,6 +43,12 @@ jobs:
       - name: Lint Consultant Portal
         run: pnpm --dir apps/consultant exec eslint .
 
+      - name: Generate Next.js types
+        run: |
+          pnpm --dir apps/api exec next typegen
+          pnpm --dir apps/student exec next typegen
+          pnpm --dir apps/consultant exec next typegen
+
       - name: Typecheck API
         run: pnpm --dir apps/api exec tsc --noEmit
 
