@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { getCurrentStudent, logout, type Student } from "@/lib/api/auth";
 import { ApiError } from "@/lib/api/client";
+import Link from "next/link";
 
 export default function DashboardPage() {
   const router = useRouter();
@@ -137,19 +138,16 @@ export default function DashboardPage() {
             </h3>
 
             <p className="mt-3 text-sm text-slate-600">
-              Consultation booking and history will appear here.
+              View upcoming appointments, book consultations, reschedule or
+              cancel existing bookings.
             </p>
 
-            <div className="mt-6 rounded-lg border border-dashed border-slate-300 p-8 text-center">
-              <p className="font-medium text-slate-800">
-                Consultation management coming next
-              </p>
-
-              <p className="mt-2 text-sm text-slate-500">
-                You will be able to book, reschedule, cancel and update
-                consultations.
-              </p>
-            </div>
+            <Link
+              href="/consultations"
+              className="mt-6 inline-block rounded-lg bg-indigo-600 px-5 py-3 text-sm font-semibold text-white hover:bg-indigo-700"
+            >
+              Manage consultations
+            </Link>
           </section>
 
           <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
