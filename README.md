@@ -1,348 +1,783 @@
 # Consultation LMS
 
-A lightweight Learning Management System (LMS) assessment application for students to book and manage consultations, and for consultants to manage consultations within their assigned scope.
+A lightweight Learning Management System (LMS) consultation-booking application developed as a technical assessment for a Senior Software Engineer position.
 
-> **Project status:** Architecture and requirements agreed; implementation not started.
-> This README is the project's source of truth. Keep it updated as decisions change and as features are implemented.
+The project demonstrates full-stack application design, secure authentication, role-based authorization, database modelling, API design, maintainability and scalable architecture.
 
-## 1. Goals
+## 1. Project Overview
 
-- Deliver the assessment requirements using the requested Next.js, TypeScript, Supabase, PostgreSQL stack.
-- Demonstrate secure authentication, authorization, ownership checks, role-based access, and maintainable API design.
-- Keep the Student and Consultant experiences separate.
-- Structure the system so the API implementation can be replaced independently in the future.
-- Keep the solution appropriately scoped for a 48-hour assessment; avoid unnecessary complexity.
+The system allows students to book and manage consultations with consultants. Consultants can view relevant consultations according to their assigned roles.
 
-## 2. Required technology
+The solution consists of three independently deployable applications:
 
-- Next.js 15 or 16, App Router
-- TypeScript
-- Supabase Auth
-- `@supabase/supabase-js`
-- `@supabase/ssr`
-- PostgreSQL (Supabase)
-- pnpm workspace monorepo
-- Tailwind CSS and shadcn/ui (UI implementation choice)
-- Zod for request validation (planned)
+- **Student Portal:** Student authentication, dashboard, booking and consultation management.
+- **Consultant Portal:** Consultant authentication and role-based consultation management.
+- **REST API:** Centralised authentication, authorization, business logic, validation and database access.
 
-Exact package versions will be pinned in package manifests when implementation begins.
+The project prioritises security, clean architecture and maintainability over unnecessary feature complexity.
 
-## 3. Monorepo architecture
+## 2. Technology Stack
 
-We will use a monorepo with two front-end applications and a separately deployable API application.
+| Layer | Technology |
+|---|---|
+| Frontend | Next.js 15/16, App Router |
+| Backend API | Next.js Route Handlers |
+| Language | TypeScript |
+| Database | Hosted Supabase PostgreSQL |
+| Authentication | Supabase Auth |
+| Database SDK | @supabase/supabase-js |
+| Authentication SDK | @supabase/ssr where applicable |
+| Validation | Zod |
+| Styling | Tailwind CSS |
+| Monorepo | pnpm workspaces + Turborepo |
+| Version control | Git + GitHub |
+| Development environment | Windows, VS Code, PowerShell |
+
+Supabase runs as a hosted service. Local Supabase and Docker are not required for the current development workflow.
+
+## 3. Architecture
+
+The system uses an API-first architecture.
+
+```text
+Student Portal (Next.js)
+          |
+          | HTTPS REST
+          v
+     REST API (Next.js)
+          ^
+          | HTTPS REST
+          |
+Consultant Portal (Next.js)
+
+REST API
+    |
+    +-- Controllers / Route Handlers
+    |
+    +-- Services
+    |
+    +-- Repositories
+    |
+    +-- Supabase SDK
+             |
+             +-- Supabase Auth
+             +-- PostgreSQL
+             +-- Row Level Security
+```
+
+### 3.1 Frontend responsibilities
+
+Student and Consultant applications are responsible for:
+
+- Rendering user interfaces.
+- Collecting and validating user input.
+- Calling typed REST API endpoints.
+- Managing frontend state.
+- Displaying loading, success and error states.
+- Handling navigation and protected routes.
+
+Frontend applications do not access Supabase directly.
+
+They do not install or import Supabase SDK packages.
+
+### 3.2 API responsibilities
+
+The API application is responsible for:
+
+- Authentication and session management.
+- Authorization and resource ownership checks.
+- Request validation.
+- Business rules.
+- Database access.
+- Consistent HTTP responses.
+- Error handling.
+- Security enforcement.
+
+Only the API application communicates with Supabase.
+
+The API uses a layered design:
+
+**Controller → Service → Repository**
+
+Controllers handle HTTP concerns, services implement business rules and authorization, and repositories encapsulate database operations.
+
+The API is independently deployable so that its implementation could later be replaced without requiring major changes to the frontend applications.
+
+### 3.3 Shared packages
+
+Shared packages will be introduced where they provide practical reuse.
+
+Planned packages include:
+
+- `ui`: Reusable UI components.
+- `types`: Shared TypeScript contracts.
+- `validation`: Reusable Zod schemas.
+- `api-client`: Typed HTTP client for frontend applications.
+- `config`: Shared application constants and configuration.
+- `utils`: Common utility functions.
+
+Avoid unnecessary abstractions and packages that provide little value during the assessment.
+
+## 4. Monorepo Structure
 
 ```text
 consultation-lms/
 ├── apps/
-│   ├── student/          # Student Next.js portal
-│   ├── consultant/       # Consultant Next.js portal
-│   └── api/             # REST API application
+│   ├── student/
+│   ├── consultant/
+│   └── api/
 ├── packages/
-│   ├── ui/              # Shared UI components
-│   ├── types/           # Shared API/domain contracts
-│   ├── validation/      # Shared schemas
-│   ├── api-client/      # Typed API client used by frontends
-│   ├── config/          # Shared tooling configuration
-│   └── utils/           # Common utilities
+│   ├── ui/
+│   ├── types/
+│   ├── validation/
+│   ├── api-client/
+│   ├── config/
+│   └── utils/
 ├── supabase/
-│   ├── migrations/       # Version-controlled database migrations
-│   ├── seed.sql         # Local seed/demo data
-│   └── config.toml
+│   ├── config.toml
+│   └── migrations/
 ├── docs/
-│   ├── ARCHITECTURE.md
-│   ├── SECURITY.md
-│   └── DECISIONS.md
 ├── package.json
 ├── pnpm-workspace.yaml
 ├── turbo.json
-├── tsconfig.base.json
-├── .env.example
+├── .gitignore
 └── README.md
 ```
 
-### Why this structure?
+Some package directories are planned and may not yet exist.
 
-- Student and Consultant portals can be developed and deployed independently.
-- The API is a deployable boundary, not code coupled to a particular UI.
-- A future API replacement (for example ASP.NET Core or another backend) can preserve frontend contracts and replace the API implementation.
-- Shared packages contain reusable code, not app-specific state or business workflows.
-- Validation and API types can be shared to reduce contract drift.
+## 5. Functional Requirements
 
-The API will use an HTTP REST interface. API endpoint implementations will be kept separate for Student and Consultant access to make their intended authorization contexts explicit. Common consultation logic will be reused in the service/domain layer rather than duplicated between endpoint groups.
-
-## 4. Architectural layers (API)
-
-The API follows a Controller -> Service -> Repository pattern, with framework-appropriate TypeScript naming.
-
-| Layer | Responsibility |
-|---|---|
-| Controller / Route Handler | HTTP concerns: parse request, invoke service, map result/status to response |
-| Service (Business) | Business rules, resource permissions, lifecycle rules, orchestration |
-| Repository | Database access, query composition, persistence, mapping |
-| Schema / Validation | Validate request inputs and query parameters |
-| Types / Contracts | Shared request, response, and domain types |
-
-Controllers should remain thin. Resource ownership, assignment scope, and consultation state transitions should be enforced in the service layer and backed by database security policies.
-
-## 5. Applications
-
-### Student portal
+### 5.1 Student Portal
 
 Students can:
-- Sign up, log in, and log out.
+
+- Sign up.
+- Log in and log out.
 - View their own consultations.
-- Book a consultation.
-- Reschedule their own consultation.
-- Cancel their own consultation.
-- Mark their own consultation complete or incomplete (subject to clarified assessment expectations).
+- View available active consultants.
+- Book a consultation with a selected consultant.
+- Provide a consultation reason.
+- Select a consultation date and time.
+- Reschedule their consultations.
+- Cancel their consultations.
+- Mark consultations complete or incomplete.
 
-### Consultant portal
+Students must not access another student's consultation data.
 
-Consultant users can sign in and access features based on their consultant role:
-- Owner: full system access, including CRUD across all records and management capabilities.
-- Admin: broad consultation visibility and visibility of assigned staff; details of write permissions to be finalized/documented.
-- Manager: view and CRUD consultations assigned to them, within permitted rules.
+### 5.2 Consultant Portal
 
-The assessment's minimum Admin view is read-only; we may provide only the required capabilities unless there is clear value and time to implement additional write features.
+Consultants authenticate through Supabase Auth and receive permissions based on their trusted consultant profile.
 
-## 6. User identity and role model
+Supported roles:
 
-Supabase Auth (`auth.users`) is the identity and credential source. We **do not** create a generic application `users` table. Two application profile tables reference the same Auth UUID: `public.students` and `public.consultants`. An identity may have both profiles; we do not prohibit this at the database level.
+| Role | Responsibilities |
+|---|---|
+| Owner | Full system administration, subject to implemented endpoints |
+| Admin | View consultations across the system |
+| Manager | View and manage consultations assigned to them |
 
-`contact_email` in each profile is contact information, **not** the authentication email or a credential. Student self-registration may create only a student profile. Consultant provisioning and privileged role changes require a trusted administrative workflow; never trust a client-supplied role.
+The initial assessment prioritises consultation viewing and essential management functionality. Advanced administration and staff provisioning interfaces may be deferred.
 
-Consultant roles are `owner`, `admin`, and `manager`.
+### 5.3 Booking rules
 
-### Permission matrix (proposed assessment scope)
+- Students choose a consultant when booking.
+- Only active consultants are available for selection.
+- Only active students may create bookings.
+- Consultation dates must be in the future when initially booked.
+- Consultant assignment is stored per consultation.
+- A student may book different consultations with different consultants.
+- A consultation cannot be reassigned by the student.
+- Cancelled consultations are retained for history.
+- No hard deletion is required for normal cancellation.
 
-| Action | Student | Manager | Admin | Owner |
-|---|---|---|---|---|
-| View own consultations | Yes | If assigned as consultant | All | All |
-| Book consultation | Own | No | No | No |
-| Reschedule/cancel | Own, subject to status | Assigned only (future) | Read-only initially | All |
-| Mark complete/incomplete | Own, subject to status | No initially | No initially | All |
-| View all consultations | No | No | Yes | Yes |
-| Manage consultant accounts/roles | No | No | No | Yes |
-| Assign/reassign consultant | No | No | No initially | Yes |
+Availability calendars, appointment durations, booking conflicts and automated consultant assignment are outside the initial scope.
 
-Admin is intentionally read-only for the assessment's required global view. Manager can view assigned consultations, but consultant editing beyond the assessment is deferred. Owner is full system administrator. All checks must be enforced in the API service and database RLS, not merely UI.
+## 6. Database Design
 
-## 7. Database model (proposed)
+Supabase Auth owns user identity and credentials through `auth.users`.
 
-### `public.students`
+The application does not create a duplicate generic `users` table.
 
-| Column | Type | Notes |
-|---|---|---|
-| `id` | UUID | PK, FK to `auth.users.id` |
-| `first_name`, `last_name` | Text | Required |
-| `contact_email` | Text | Required, not auth identity |
-| `is_active` | Boolean | Required, default true |
-| `created_at`, `updated_at` | Timestamptz | Required, managed timestamps |
+### 6.1 Students
 
-### `public.consultants`
+Table: `public.students`
 
-| Column | Type | Notes |
-|---|---|---|
-| `id` | UUID | PK, FK to `auth.users.id` |
-| `first_name`, `last_name` | Text | Required |
-| `role` | Constrained text/enum | `owner`, `admin`, `manager` |
-| `contact_email` | Text | Required, not auth identity |
-| `is_active` | Boolean | Required, default true |
-| `created_at`, `updated_at` | Timestamptz | Required, managed timestamps |
+| Column | Description |
+|---|---|
+| id | UUID primary key referencing auth.users.id |
+| first_name | Student first name |
+| last_name | Student last name |
+| contact_email | Contact email |
+| is_active | Account activity flag |
+| created_at | Creation timestamp |
+| updated_at | Last modification timestamp |
 
-### `public.consultations`
+Student profile identity is linked to Supabase Auth.
 
-| Column | Type | Notes |
-|---|---|---|
-| `id` | UUID | PK, generated UUID |
-| `student_id` | UUID | Required FK to `students.id` |
-| `consultant_id` | UUID | Required FK to `consultants.id`; student selects at booking |
-| `reason` | Text | Required |
-| `scheduled_at` | Timestamptz | Required, stored as UTC instant |
-| `status` | Constrained text/enum | `scheduled`, `completed`, `cancelled` |
-| `created_at`, `updated_at` | Timestamptz | Required, managed timestamps |
+### 6.2 Consultants
 
-Student names are read from the student profile, not duplicated in consultations. Each consultation belongs to one student and is assigned to exactly one consultant; students are **not** permanently assigned to consultants. UUIDs are not authorization.
+Table: `public.consultants`
 
-**Confirmed assignment policy:** Student chooses an active consultant during booking; `consultant_id` is required. Consultant availability, slot durations, and clash prevention are outside the assessment scope. Assignment changes are deferred pending a trusted owner-only workflow.
+| Column | Description |
+|---|---|
+| id | UUID primary key referencing auth.users.id |
+| first_name | Consultant first name |
+| last_name | Consultant last name |
+| contact_email | Contact email |
+| role | owner, admin or manager |
+| is_active | Account activity flag |
+| created_at | Creation timestamp |
+| updated_at | Last modification timestamp |
 
-**Indexes:** `(student_id, scheduled_at)`, `(consultant_id, scheduled_at)` and optionally `(status, scheduled_at)` based on actual queries. Foreign keys, required fields, status constraints and timestamp defaults are migration-owned. Never assume an index substitutes for RLS.
+Consultant roles are assigned through trusted administrative provisioning, not through public signup.
 
-### Future extension: student teams
+The database design permits an Auth identity to have both student and consultant profiles if future requirements justify this.
 
-A student may eventually grant parents, guardians or other supporters explicit, revocable access to selected progress. Possible future tables: `student_teams`, `student_team_members`, `team_member_permissions`. Do **not** implement for this assessment; relationships alone must never automatically grant access.
+### 6.3 Consultations
 
-## 8. Consultation lifecycle and scheduling assumptions
+Table: `public.consultations`
 
-Initial statuses:
+| Column | Description |
+|---|---|
+| id | UUID primary key |
+| student_id | Foreign key to students |
+| consultant_id | Foreign key to consultants |
+| reason | Consultation reason |
+| scheduled_at | Consultation date/time |
+| status | scheduled, completed or cancelled |
+| created_at | Creation timestamp |
+| updated_at | Last modification timestamp |
+
+Relationships:
+
+- One student can have many consultations.
+- One consultant can have many consultations.
+- Each consultation belongs to one student.
+- Each consultation has one selected consultant.
+
+Student names are not duplicated in the consultations table.
+
+### 6.4 Consultation lifecycle
+
+Supported statuses:
+
 - `scheduled`
 - `completed`
 - `cancelled`
 
-A student may toggle a consultation between completed and scheduled/incomplete, if allowed by the final interpretation of the brief. Cancelled consultations are not restored through the normal reschedule operation.
+Planned transitions:
 
-Initial assumptions:
-- Bookings in the past are rejected.
-- Names and reason are trimmed and validated.
-- Reason has a reasonable maximum length.
-- Datetimes are stored as `timestamptz` in PostgreSQL; client timezone is handled deliberately.
-- No global time-slot collision rule is implemented initially because the brief does not define consultant availability, duration, or a single shared resource. Preventing different students from booking the same datetime would be an invented constraint.
-- Cancel is represented as a cancelled status rather than hard deletion, preserving history.
-- Student selects an active consultant at booking; `consultant_id` is required.
+```text
+scheduled → completed
+completed → scheduled
+scheduled → cancelled
+```
 
-## 9. Authentication, authorization, and security
+The `completed → scheduled` transition supports marking a consultation incomplete.
 
-- Supabase Auth is the authentication provider.
-- Server-side session handling uses `@supabase/ssr`.
-- Protected endpoints verify the authenticated session on the server.
-- Student endpoints enforce student identity and consultation ownership.
-- Consultant endpoints enforce consultant role and assignment scope.
-- Owner/Admin access is determined from trusted profile data, never from client-supplied role claims alone.
-- Database Row Level Security (RLS) will be enabled for protected tables as defense in depth.
-- Use the session-scoped Supabase client for normal requests; do not expose the service-role key to browser code.
-- Input validation is applied at API boundaries.
-- API responses should not expose secrets or unnecessary personal data.
-- UUIDs are not considered security controls.
-- Security tests will cover cross-student access, consultant assignment boundaries, privileged-role escalation, and unauthenticated access.
+Cancelled consultations cannot be reopened through the normal student workflow.
 
-RLS policies and server-side checks must agree. Any privileged access path that bypasses RLS must be limited, documented, and reviewed.
+Rescheduling requires a future appointment time and is permitted only while the consultation is scheduled.
 
-## 10. API conventions
+Database constraints and triggers complement API validation.
 
-Separate route groups for Student and Consultant APIs are planned. Endpoint naming and final route list will be recorded as implementation proceeds.
+## 7. Authentication and Authorization
 
-Initial endpoint capabilities:
+### 7.1 Authentication
 
-- Student: list own consultations, create consultation, get own consultation, reschedule, cancel, mark complete/incomplete.
-- Consultant: list consultations within role scope; get consultation details; manage assigned consultations according to role; admin/owner visibility as allowed.
-- Authentication: session-based Supabase Auth.
+Supabase Auth is the authentication provider.
 
-Use appropriate HTTP methods and status codes, consistent error response shapes, and UUID route identifiers. Do not trust a submitted student ID or consultant ID without validating it against the authenticated user's permissions.
+The Student and Consultant portals authenticate through the REST API.
 
-## 11. Frontend approach
+The API establishes and validates authenticated sessions using secure cookie handling.
 
-- Next.js App Router for each frontend.
-- Shared UI package using Tailwind/shadcn/ui.
-- Shared types, schemas, and typed API client packages.
-- Student and Consultant portal navigation and layouts remain application-specific.
-- Server components are preferred for server-rendered data where appropriate; client components are used only when interactivity requires them.
-- The frontends call the API application instead of embedding business/database logic.
+Planned session controls:
 
-## 12. Testing strategy
+- HttpOnly cookies.
+- Secure cookies in production.
+- Appropriate SameSite configuration.
+- Session expiration and refresh.
+- Logout and session invalidation.
+- CSRF protection for cookie-authenticated mutations.
+- Explicit CORS configuration where required.
 
-Priority test scenarios:
+A same-origin proxy or compatible deployment arrangement is preferred to simplify secure browser-to-API communication.
 
-- Authentication required for protected endpoints.
-- Student can access only their consultations.
-- Student cannot read, update, or cancel another student's consultation.
-- Student cannot self-assign a privileged role at signup.
-- Student can create, reschedule, cancel, and complete/uncomplete consultations as allowed.
-- Consultant Manager can only manage consultations assigned to them.
-- Admin visibility matches the defined scope.
-- Owner privileges work only for trusted Owner users.
-- Invalid payloads and past booking times are rejected.
-- Cancelled consultation lifecycle rules are respected.
-- RLS prevents unauthorized access even if a route/service check is accidentally bypassed.
+### 7.2 Authorization
 
-Testing tools and test coverage will be chosen pragmatically once the core implementation exists. Automated tests should focus first on permission boundaries and business rules.
+Authorization is enforced by the API and PostgreSQL RLS.
 
-## 13. Local development (to be completed during setup)
+- Students can access only their own consultations.
+- Managers can access consultations assigned to them.
+- Admins can view consultations across the system.
+- Owners have broader privileged access through explicitly implemented endpoints.
+- Inactive accounts are restricted.
+- Roles are loaded from trusted database records.
 
-Prerequisites:
-- Node.js version compatible with selected Next.js version
-- pnpm
-- Docker (for Supabase local development)
-- Supabase CLI
+Client-supplied role values are never trusted.
 
-Setup instructions, exact commands, and environment variables will be added and verified during implementation.
+UUIDs are used as resource identifiers, but UUIDs are not a substitute for authorization.
 
-Environment variables will be documented in `.env.example`. Secrets must not be committed. The browser must only receive public Supabase configuration values; privileged secrets must remain server-side.
+### 7.3 Supabase access
 
-Database changes must be committed as migrations under `supabase/migrations/`. Local seed data must be safe and clearly marked as development-only.
+Only the API application uses Supabase SDKs.
 
-## 14. Decisions and rationale log
+The frontend applications do not require Supabase credentials.
 
-| Decision | Rationale | Status |
-|---|---|---|
-| Separate Student, Consultant, API apps | Independent deployability and clear responsibilities | Agreed |
-| Shared UI, types, validation, API client packages | Reuse and consistent contracts | Agreed |
-| Supabase Auth plus `students` and `consultants` profiles | Avoid generic duplicate user identity table | Agreed |
-| Same Auth UUID may have both profiles | No artificial identity exclusivity | Recommended |
-| Consultation uses student/consultant UUIDs | Normalization; per-consultation assignment | Agreed |
-| Student teams and permissions | Future explicit, revocable delegated access | Deferred |
-| Student and Consultant API route groups | Explicit access boundaries | Agreed |
-| Controller → Service → Repository | Testable, replaceable business/API layers | Agreed |
-| RLS and service authorization | Defense in depth | Planned |
-| Owner/Admin/Manager are distinct | Least privilege | Agreed |
-| Admin global read-only for MVP | Meets brief without extra surface area | Proposed |
-| Student-selected consultant at booking | Simple explicit assignment without inventing scheduling availability | Agreed |
-| Cancel as status, not hard delete | Preserve history | Proposed |
+Supabase publishable keys are not privileged secrets, but service-role or secret keys must never be exposed to the browser.
 
-## 15. Open questions / assumptions to resolve
+Normal authenticated database operations should execute using the authenticated user's context so that RLS applies.
 
-1. **Consultant assignment:** Confirmed required `consultant_id` selected from active consultants. Owner reassignment is a future trusted administrative operation.
-2. **Admin rights:** Proposed global read-only consultation access; Owner handles role and assignment changes.
-3. **Completion:** Brief explicitly allows students to mark their own consultations complete/incomplete. Proposed `scheduled ↔ completed` for their own non-cancelled consultation; cancellation is terminal.
-4. **Scheduling:** No duration, consultant availability or collision rules are specified. Validate future datetime but do not invent global slot exclusivity.
-5. **Provisioning:** Student signup creates only a student profile. Consultant accounts are seeded or provisioned through a trusted, documented administrative mechanism; no public consultant signup.
-6. **API session:** Frontends must forward a valid Supabase access token securely to the separate API; API validates user identity and checks permissions against trusted DB state. Service role secrets remain server-only.
+Privileged database operations require narrowly scoped, trusted server-side handling.
 
-## 16. Scope and non-goals
+### 7.4 Row Level Security
 
-To keep the assessment focused, the initial version does not include:
-- Course content, lessons, grading, or learning paths.
-- Consultant availability calendars or time-slot inventory.
-- Notifications, email reminders, or SMS.
-- Payments.
-- Complex staff hierarchies or delegated administration.
-- Production multi-tenant isolation beyond the authorization boundaries required for this task.
+RLS is enabled on:
 
-These may be future extensions; they should not delay the required deliverables.
+- `students`
+- `consultants`
+- `consultations`
 
-## 17. Implementation progress
+Database policies must enforce resource ownership and role-based access.
 
-| Workstream | Status |
+Explicit PostgreSQL grants are required because automatic API access to new tables is disabled.
+
+RLS policies must be tested using authenticated user identities, not only elevated SQL Editor queries.
+
+## 8. Supabase Configuration
+
+The project uses hosted Supabase directly.
+
+Recommended project settings:
+
+| Setting | Value |
 |---|---|
-| Requirements review | Completed |
-| Architecture and monorepo proposal | Drafted |
-| Role model | Updated; read-only Admin MVP proposed |
-| Database model | Agreed: students/consultants and required consultant selection |
-| API architecture | Drafted |
-| Security approach | Planned |
-| Repository/bootstrap | Not started |
-| Supabase migrations | Initial schema and RLS drafts created; not applied or tested |
-| Authentication | Not started |
-| Student portal | Not started |
-| Consultant portal | Not started |
-| API implementation | Not started |
-| Tests | Not started |
-| README setup guide | To be verified during implementation |
+| Enable Data API | Enabled |
+| Grant API access to new tables automatically | Disabled |
+| Enable RLS on new tables automatically | Enabled |
 
-## 18. Working principles
+The Data API is used by the API application's Supabase SDK.
 
-1. Keep this README current; decisions made in code should be reflected here.
-2. Favor straightforward, maintainable code over unnecessary abstraction.
-3. Never weaken security to make a feature easier.
-4. Authorization must be checked server-side and reinforced by RLS.
-5. Share contracts and reusable UI, but keep portal-specific behavior separate.
-6. Implement required functionality first, then polish.
-7. Any shortcuts taken due to the assessment time limit must be documented honestly.
-8. Be prepared to explain every major technical choice during the interview.
+Frontend applications do not communicate directly with the Supabase Data API.
 
+## 9. Database Migration Strategy
 
-## 17. Database migrations and implementation notes (2026-11-22)
+All database changes are managed through versioned SQL migrations.
 
-Draft migrations (not yet executed or tested) are in `supabase/migrations/` of the accompanying starter bundle:
+Migration files are stored in:
 
-1. `202611220001_initial_schema.sql` — three profile/consultation tables, required consultant FK, constraints, indexes, updated-at triggers.
-2. `202611220002_rls.sql` — student ownership, consultant manager assignment visibility, admin/owner global reads, active consultant directory, student booking and update policies, and a database transition guard.
+```text
+supabase/migrations/
+```
 
-**Important implementation boundary:** These drafts intentionally allow authenticated students to create/edit their own consultations through a request-scoped Supabase client. Consultant profiles and role changes cannot be written by ordinary authenticated users. The Owner's administrative write workflows (role management, reassignment) are *not yet implemented* and must not use browser-exposed elevated credentials.
+Initial migrations:
 
-**Auth/profile provisioning:** Student signup through Supabase Auth followed by idempotent creation of `students` with the authenticated UUID. Consultant accounts must be seeded or provisioned by a trusted backend/admin process, never from a client-supplied role. Handle email-confirmation flows, where the session may not exist immediately after signup.
+```text
+202611220001_initial_schema.sql
+202611220002_rls.sql
+```
 
-**API access:** The separately deployed API must verify the Supabase access token and construct a user-scoped Supabase client that forwards that token to PostgREST. Use server-side checks for request validation and state transitions; database policies and triggers protect against direct database API calls. The SSR packages are for frontend session handling, not a substitute for API bearer-token validation.
+A subsequent security-hardening migration is planned.
 
-**Remaining review before deployment:** test migrations on a fresh local Supabase instance; validate permissions with two students, two managers, an admin and owner; verify consultant directory data minimization; test booking with inactive consultants and inactive students; test transition and rescheduling rules; confirm whether completed consultations should be allowed to toggle back to scheduled. This is a draft, not a claim of production-ready security.
+### 9.1 Migration principles
 
-**Recommended implementation sequence:** (1) start Supabase locally, (2) apply migrations, (3) test RLS using real user JWTs, (4) implement student signup/profile creation, (5) implement consultant provisioning for local development, (6) build student APIs and tests, (7) build consultant read APIs, (8) build both portals, (9) run security and end-to-end checks, (10) document deployment and known limitations.
+1. Migrations are committed to Git.
+2. Applied migrations must not be edited or deleted.
+3. Schema changes require new migration files.
+4. Migrations are reviewed before deployment.
+5. Existing migration history must remain intact.
+6. Avoid manual schema changes in Supabase Studio.
+7. Database changes must be reproducible from the migration history.
+
+An unapplied migration may be reviewed before deployment, but the project preference is to preserve existing files and add corrective migrations.
+
+### 9.2 CLI commands
+
+Authenticate:
+
+```powershell
+pnpm exec supabase login
+```
+
+Link the hosted project:
+
+```powershell
+pnpm exec supabase link
+```
+
+View migration history:
+
+```powershell
+pnpm exec supabase migration list
+```
+
+Create a migration:
+
+```powershell
+pnpm exec supabase migration new migration_name
+```
+
+Preview pending migrations:
+
+```powershell
+pnpm exec supabase db push --dry-run
+```
+
+Apply pending migrations:
+
+```powershell
+pnpm exec supabase db push
+```
+
+Migrations should be deployed only after reviewing their SQL and expected impact.
+
+### 9.3 GitHub integration
+
+Application code and migrations are stored in GitHub.
+
+Automatic database migration deployment from GitHub is intentionally deferred.
+
+The current workflow uses manual Supabase CLI deployment after review.
+
+Future CI/CD may include migration validation on pull requests and controlled deployment after approval.
+
+## 10. API Design
+
+The API is a separate Next.js application.
+
+Planned endpoint groups:
+
+### Student authentication
+
+```text
+POST /api/student/auth/signup
+POST /api/student/auth/login
+POST /api/student/auth/logout
+GET  /api/student/auth/me
+```
+
+### Student consultations
+
+```text
+GET   /api/student/consultants
+GET   /api/student/consultations
+POST  /api/student/consultations
+PATCH /api/student/consultations/:id
+```
+
+The PATCH endpoint will support validated consultation actions such as rescheduling, cancellation and completion. The exact request contracts will be defined during implementation.
+
+### Consultant authentication
+
+```text
+POST /api/consultant/auth/login
+POST /api/consultant/auth/logout
+GET  /api/consultant/auth/me
+```
+
+### Consultant consultations
+
+```text
+GET /api/consultant/consultations
+GET /api/consultant/consultations/:id
+```
+
+Additional management endpoints will be introduced only where required.
+
+### API conventions
+
+- REST-style HTTP endpoints.
+- Zod request validation.
+- Consistent error responses.
+- Correct HTTP status codes.
+- Centralised authorization.
+- Minimal response payloads.
+- Pagination where appropriate.
+- UTC timestamps in storage and API contracts.
+- User-friendly local-time display in the frontend.
+
+## 11. Environment Configuration
+
+Environment variables are stored outside Git.
+
+API environment variables will include:
+
+```text
+SUPABASE_URL=
+SUPABASE_PUBLISHABLE_KEY=
+```
+
+Additional secure session or server configuration variables will be documented when authentication is implemented.
+
+Frontend applications will use an API base URL or a same-origin API proxy.
+
+Do not commit `.env` files, database passwords, access tokens or service-role credentials.
+
+## 12. Testing Strategy
+
+Testing priorities:
+
+### Database
+
+- Foreign key constraints.
+- Required fields and validation constraints.
+- Consultation lifecycle transitions.
+- Active/inactive account rules.
+- RLS policies.
+- Cross-user access restrictions.
+
+### API
+
+- Authentication success and failure.
+- Unauthorized requests.
+- Invalid request payloads.
+- Student ownership enforcement.
+- Consultant role permissions.
+- Booking, rescheduling and cancellation.
+- Completion/incompletion transitions.
+- Consistent error responses.
+
+### Security
+
+- Student A cannot read Student B's consultations.
+- Student A cannot modify Student B's consultations.
+- A Manager cannot access unrelated consultations.
+- Public signup cannot assign privileged roles.
+- Inactive accounts cannot perform restricted operations.
+- Privileged credentials are never exposed to the browser.
+- Direct database access cannot bypass intended authorization rules.
+
+### Frontend
+
+- Login and logout flows.
+- Form validation.
+- Booking experience.
+- Dashboard states.
+- Loading and error handling.
+- Consultation status updates.
+
+## 13. Development Workflow
+
+Development is performed using Windows, VS Code and PowerShell.
+
+### Install dependencies
+
+```powershell
+pnpm install
+```
+
+### Start applications
+
+The intended development ports are:
+
+| Application | Port |
+|---|---|
+| Student Portal | 3000 |
+| Consultant Portal | 3001 |
+| API | 3002 |
+
+Application-specific development scripts will be configured as implementation progresses.
+
+### Version control
+
+Commit changes in small, meaningful units.
+
+Examples:
+
+```text
+chore: initialise monorepo
+feat(db): create consultation schema
+fix(db): harden consultation RLS
+feat(api): implement student authentication
+feat(api): implement consultation booking
+feat(student): add consultation dashboard
+```
+
+Never commit secrets.
+
+## 14. Important Architecture Decisions
+
+| Decision | Rationale |
+|---|---|
+| Separate Student and Consultant applications | Clear user experiences and independent deployment |
+| Separate API application | Centralised business logic and replaceable backend |
+| No Supabase SDK in frontend applications | Clear backend boundary |
+| Supabase Auth | Avoid custom credential infrastructure |
+| Separate students and consultants tables | Explicit domain models |
+| Consultant assignment per consultation | Flexible scheduling relationships |
+| Student-selected consultants | Simple, transparent booking workflow |
+| Controller/Service/Repository layering | Separation of concerns and testability |
+| Hosted Supabase | Faster assessment development |
+| Append-only SQL migrations | Traceability and reproducibility |
+| Manual migration deployment | Controlled database changes |
+| RLS plus API authorization | Defence in depth |
+| Minimal initial scope | Prioritise correctness and assessment requirements |
+
+## 15. Assumptions and Scope
+
+The following assumptions are made because the assessment does not specify detailed scheduling rules:
+
+- Students select their consultant.
+- Consultants are provisioned through a trusted process.
+- Only active consultants are selectable.
+- No consultation duration is required.
+- No calendar availability integration is required.
+- Overlapping bookings are not automatically prevented.
+- Consultation cancellation preserves the record.
+- No notification or email delivery system is required.
+- No payment system is required.
+- No student-team or guardian access is implemented.
+
+These assumptions should be revisited if additional requirements are provided.
+
+## 16. Future Enhancements
+
+### 16.1 Shared development configuration
+
+TypeScript, ESLint and Tailwind CSS configurations can be moved into reusable workspace packages.
+
+Proposed structure:
+
+```text
+packages/
+├── typescript-config/
+├── eslint-config/
+└── tailwind-config/
+```
+
+Benefits include consistent compiler settings, linting rules, theme tokens and reduced duplication across applications.
+
+**Status:** Out of scope for the initial assessment.
+
+### 16.2 Student teams and guardians
+
+Students may eventually have teams consisting of parents, guardians or support people.
+
+Potential tables:
+
+```text
+student_teams
+student_team_members
+team_member_permissions
+```
+
+Access must be explicit, revocable and permission-based.
+
+Being a parent or guardian should not automatically grant access to student information.
+
+### 16.3 Scheduling improvements
+
+- Consultant availability.
+- Consultation durations.
+- Booking conflict prevention.
+- Time-zone-aware scheduling.
+- Calendar integration.
+- Reminders and notifications.
+
+### 16.4 Administration
+
+- Consultant provisioning interface.
+- Role management.
+- Consultant reassignment.
+- Audit logging.
+- Advanced reporting.
+
+### 16.5 Engineering improvements
+
+- Automated CI/CD.
+- Migration validation pipelines.
+- Integration test environments.
+- Centralised logging and monitoring.
+- Shared UI design system.
+- API contract generation.
+- Rate limiting.
+
+## 17. Implementation Progress
+
+| Phase | Status |
+|---|---|
+| Requirements and architecture | Completed |
+| Monorepo initialisation | Completed |
+| Student, Consultant and API scaffolding | Completed |
+| Workspace dependency installation | Completed |
+| Hosted Supabase project setup | Completed |
+| Supabase CLI linking | Completed |
+| Initial schema migration drafted | Completed |
+| Initial RLS migration drafted | Completed |
+| Migration dry run | Completed |
+| Security-hardening migration | In progress |
+| Apply hosted database migrations | Pending |
+| Authenticated RLS testing | Pending |
+| Student authentication API | Pending |
+| Consultant authentication API | Pending |
+| Consultation APIs | Pending |
+| Student Portal implementation | Pending |
+| Consultant Portal implementation | Pending |
+| End-to-end testing | Pending |
+| Final assessment review | Pending |
+
+Progress statuses describe implementation work and must be updated as each milestone is verified.
+
+## 18. Current Development Checkpoint
+
+As of 22 November 2026:
+
+- The monorepo has been created.
+- A8 dependency installation has been completed.
+- Supabase CLI version 3.2.0 has been verified.
+- A hosted Supabase project is linked.
+- Two local migrations exist.
+- The remote migration history is empty.
+- The migration dry run identifies both existing migrations as pending.
+- The existing SQL has been reviewed.
+- Additional security hardening is required before applying migrations.
+
+### Next actions
+
+1. Finalise the security-hardening migration.
+2. Review grants and RLS dependencies.
+3. Preview all pending migrations.
+4. Apply migrations to hosted Supabase.
+5. Verify tables, policies and grants.
+6. Implement authenticated RLS tests.
+7. Implement student authentication in the API.
+8. Continue with consultation endpoints and frontend integration.
+
+## 19. Engineering Principles
+
+The implementation should follow these principles:
+
+- Prefer clarity over unnecessary abstraction.
+- Keep business logic outside controllers.
+- Validate all external inputs.
+- Never trust client-supplied authorization information.
+- Enforce least privilege.
+- Preserve database migration history.
+- Keep secrets server-side.
+- Write maintainable, testable TypeScript.
+- Prefer explicit behaviour over hidden assumptions.
+- Prioritise mandatory assessment functionality.
+- Document meaningful architectural trade-offs.
+- Keep the README current throughout development.
+
+## 20. Assessment Completion Checklist
+
+Before submission, verify:
+
+- All required functionality works.
+- Authentication and logout are functional.
+- Student consultation isolation is enforced.
+- Consultant role restrictions work.
+- Database migrations are reproducible.
+- Required environment variables are documented.
+- No secrets are committed.
+- The application builds successfully.
+- API errors are handled consistently.
+- The README explains setup, assumptions and implementation.
+- Known limitations are documented.
+- The GitHub repository contains the final implementation.
+
+---
+
+This README is a living project document and should be updated whenever significant architecture, implementation or deployment decisions change.
