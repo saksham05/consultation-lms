@@ -5,8 +5,14 @@ import {
   StudentAuthError,
   StudentAuthService,
 } from "@/modules/student/auth/auth.service";
+import { validateRequestOrigin } from "@/lib/security/request-origin";
 
 export async function POST(request: NextRequest) {
+  const originError = validateRequestOrigin(request);
+
+  if (originError) {
+    return originError;
+  }
   let body: unknown;
 
   try {
