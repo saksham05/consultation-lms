@@ -1,40 +1,35 @@
 
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import {
+  StudentAuthError,
+  StudentAuthService,
+} from "@/modules/student/auth/auth.service";
 
 export async function GET() {
-  const supabase = await createSupabaseServerClient();
+  try {
+    const supabase = await createSupabaseServerClient();
+    const service = new StudentAuthService(supabase);
 
-  // getUser validates the identity with Supabase Auth.
-  const { data: authData, error: authError } =
-    await supabase.auth.getUser();
+    const student = await service.getCurrentStudent();
 
-  if (authError || !authData.user) {
     return NextResponse.json(
-      { error: "Unauthorized" },
-      { status: 401 }
+      { student },
+      { headers: { "Cache-Control": "no-store" } }
+    );
+  } catch (error) {
+    if (error instanceof StudentAuthError) {
+      return NextResponse.json(
+        { error: error.message },
+        { status: error.status }
+      );
+    }
+
+    console.error("Student session lookup failed:", error);
+
+    return NextResponse.json(
+      { error: "Internal server error" },
+      { status: 500 }
     );
   }
-
-  const { data: student, error } = await supabase
-    .from("students")
-    .select("id, first_name, last_name, contact_email, is_active")
-    .eq("id", authData.user.id)
-    .single();
-
-  if (error || !student?.is_active) {
-    return NextResponse.json(
-      { error: "Student account unavailable" },
-      { status: 403 }
-    );
-  }
-
-  return NextResponse.json({
-    student: {
-      id: student.id,
-      firstName: student.first_name,
-      lastName: student.last_name,
-      email: student.contact_email,
-    },
-  });
 }
