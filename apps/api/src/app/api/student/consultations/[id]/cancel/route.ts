@@ -1,4 +1,3 @@
-
 import { NextRequest, NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { validateRequestOrigin } from "@/lib/security/request-origin";
@@ -11,10 +10,7 @@ type RouteContext = {
   params: Promise<{ id: string }>;
 };
 
-export async function POST(
-  request: NextRequest,
-  context: RouteContext
-) {
+export async function POST(request: NextRequest, context: RouteContext) {
   const originError = validateRequestOrigin(request);
   if (originError) return originError;
 
@@ -23,7 +19,7 @@ export async function POST(
   if (!consultationIdSchema.safeParse(id).success) {
     return NextResponse.json(
       { error: "Invalid consultation ID" },
-      { status: 400 }
+      { status: 400 },
     );
   }
 
@@ -35,7 +31,7 @@ export async function POST(
 
     return NextResponse.json(
       { consultation },
-      { headers: { "Cache-Control": "private, no-store" } }
+      { headers: { "Cache-Control": "private, no-store" } },
     );
   } catch (error) {
     if (
@@ -44,7 +40,7 @@ export async function POST(
     ) {
       return NextResponse.json(
         { error: error.message },
-        { status: error.status }
+        { status: error.status },
       );
     }
 
@@ -52,7 +48,7 @@ export async function POST(
 
     return NextResponse.json(
       { error: "Unable to cancel consultation" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

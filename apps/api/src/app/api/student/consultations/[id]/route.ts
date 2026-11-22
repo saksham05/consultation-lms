@@ -1,4 +1,3 @@
-
 import { NextRequest, NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { validateRequestOrigin } from "@/lib/security/request-origin";
@@ -14,10 +13,7 @@ type RouteContext = {
   params: Promise<{ id: string }>;
 };
 
-export async function PATCH(
-  request: NextRequest,
-  context: RouteContext
-) {
+export async function PATCH(request: NextRequest, context: RouteContext) {
   const originError = validateRequestOrigin(request);
   if (originError) return originError;
 
@@ -26,7 +22,7 @@ export async function PATCH(
   if (!consultationIdSchema.safeParse(id).success) {
     return NextResponse.json(
       { error: "Invalid consultation ID" },
-      { status: 400 }
+      { status: 400 },
     );
   }
 
@@ -35,7 +31,7 @@ export async function PATCH(
   if (!contentType.toLowerCase().startsWith("application/json")) {
     return NextResponse.json(
       { error: "Content-Type must be application/json" },
-      { status: 415 }
+      { status: 415 },
     );
   }
 
@@ -46,7 +42,7 @@ export async function PATCH(
   } catch {
     return NextResponse.json(
       { error: "Invalid JSON request body" },
-      { status: 400 }
+      { status: 400 },
     );
   }
 
@@ -55,7 +51,7 @@ export async function PATCH(
   if (!parsed.success) {
     return NextResponse.json(
       { error: "Invalid rescheduling details" },
-      { status: 400 }
+      { status: 400 },
     );
   }
 
@@ -63,14 +59,11 @@ export async function PATCH(
     const supabase = await createSupabaseServerClient();
     const service = new StudentConsultationsService(supabase);
 
-    const consultation = await service.rescheduleConsultation(
-      id,
-      parsed.data
-    );
+    const consultation = await service.rescheduleConsultation(id, parsed.data);
 
     return NextResponse.json(
       { consultation },
-      { headers: { "Cache-Control": "private, no-store" } }
+      { headers: { "Cache-Control": "private, no-store" } },
     );
   } catch (error) {
     if (
@@ -79,7 +72,7 @@ export async function PATCH(
     ) {
       return NextResponse.json(
         { error: error.message },
-        { status: error.status }
+        { status: error.status },
       );
     }
 
@@ -87,7 +80,7 @@ export async function PATCH(
 
     return NextResponse.json(
       { error: "Unable to reschedule consultation" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
